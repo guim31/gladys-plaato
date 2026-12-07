@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-plaato",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Plaato Keg and Airlock for Gladys Assistant, via a local Open Plaato Keg server.",
   "type": "module",
   "main": "index.js",
   "scripts": {

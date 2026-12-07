@@ -1,41 +1,104 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene action (manifest `scene_actions`, Gladys 5.1+): `keg_report`.
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Reads a keg (30 seconds old at most) and hands its figures to the next
+// steps of the scene: numbers to test with "Continue only if", and a
+// ready-made sentence for a message ("Il reste 12,4 L d'IPA (62 %)."). A scene
+// action does not receive the user's language: the sentence and the errors
+// follow the `language` of the configuration. Every failure is thrown.
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { KEG } from './devices.js';
 
-const logger = createLogger({ name: 'scenes' });
+export const FRESH_MS = 30_000;
+
+// French elision: « d’IPA », « de Stout ».
+const de = (beer) => (/^[aeiouyhàâéèêîôû]/i.test(beer) ? `d’${beer}` : `de ${beer}`);
+
+export const SCENE_TEXT = {
+  en: {
+    left: (amount, beer, percent) => `${amount} L of ${beer} left (${percent} %).`,
+    leftPercent: (beer, percent) => `${percent} % of ${beer} left.`,
+    beer: 'beer',
+    unknown: 'This device is not a keg of the Open Plaato Keg server.',
+    unreachable: 'The Open Plaato Keg server does not answer.',
+    offline: 'The keg is not connected to the Open Plaato Keg server.',
+  },
+  fr: {
+    left: (amount, beer, percent) => `Il reste ${amount} L ${de(beer)} (${percent} %).`,
+    leftPercent: (beer, percent) => `Il reste ${percent} % ${de(beer)}.`,
+    beer: 'bière',
+    unknown: 'Cet appareil n’est pas un fût du serveur Open Plaato Keg.',
+    unreachable: 'Le serveur Open Plaato Keg ne répond pas.',
+    offline: 'Le fût n’est pas connecté au serveur Open Plaato Keg.',
+  },
+  de: {
+    left: (amount, beer, percent) => `Noch ${amount} L ${beer} übrig (${percent} %).`,
+    leftPercent: (beer, percent) => `Noch ${percent} % ${beer} übrig.`,
+    beer: 'Bier',
+    unknown: 'Dieses Gerät ist kein Fass des Open-Plaato-Keg-Servers.',
+    unreachable: 'Der Open-Plaato-Keg-Server antwortet nicht.',
+    offline: 'Das Fass ist nicht mit dem Open-Plaato-Keg-Server verbunden.',
+  },
+  es: {
+    left: (amount, beer, percent) => `Quedan ${amount} L de ${beer} (${percent} %).`,
+    leftPercent: (beer, percent) => `Queda un ${percent} % de ${beer}.`,
+    beer: 'cerveza',
+    unknown: 'Este dispositivo no es un barril del servidor Open Plaato Keg.',
+    unreachable: 'El servidor Open Plaato Keg no responde.',
+    offline: 'El barril no está conectado al servidor Open Plaato Keg.',
+  },
+};
+
+const LOCALES = { en: 'en-GB', fr: 'fr-FR', de: 'de-DE', es: 'es-ES' };
+
+export const formatNumber = (value, language) =>
+  new Intl.NumberFormat(LOCALES[language] ?? 'en-GB', { maximumFractionDigits: 1 }).format(value);
+
+/** The sentence of a keg, in one language. */
+export function kegSentence(keg, language) {
+  const text = SCENE_TEXT[language] ?? SCENE_TEXT.en;
+  const beer = keg.beerStyle ?? text.beer;
+  const percent = formatNumber(keg.percentLeft ?? 0, language);
+  return keg.beerLeft === null
+    ? text.leftPercent(beer, percent)
+    : text.left(formatNumber(keg.beerLeft, language), beer, percent);
+}
+
+/**
+ * @param {import('./hub.js').PlaatoHub} hub
+ * @param {{ fields: { device?: string } }} request
+ */
+export async function kegReport(hub, { fields }) {
+  const language = hub.config?.language ?? 'fr';
+  const text = SCENE_TEXT[language] ?? SCENE_TEXT.en;
+  if (hub.readAt === null || hub.now() - hub.readAt >= FRESH_MS) {
+    await hub.cycle({ force: true });
+  }
+  if (hub.status !== 'ok') {
+    throw new Error(text.unreachable);
+  }
+  const found = hub.find(fields?.device);
+  if (!found || found.kind !== KEG) {
+    throw new Error(text.unknown);
+  }
+  const keg = found.item;
+  if (!hub.isOnline(keg.id) || keg.percentLeft === null) {
+    throw new Error(text.offline);
+  }
+  const outputs = {
+    percent_left: keg.percentLeft,
+    beer_left_l: keg.beerLeft,
+    last_pour_l: keg.lastPour,
+    temperature: keg.temperature,
+  };
+  return {
+    ...Object.fromEntries(Object.entries(outputs).filter(([, value]) => value !== null)),
+    ...(keg.beerStyle ? { beer: keg.beerStyle } : {}),
+    summary: kegSentence(keg, language),
+  };
+}
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
-  },
+  keg_report: (hub, request) => kegReport(hub, request),
 };
