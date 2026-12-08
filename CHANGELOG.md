@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
 ### Added
 
 - Plaato Keg and Plaato Airlock through a local Open Plaato Keg server (the Plaato cloud closed in
@@ -22,4 +24,5 @@ the notes of the version's GitHub Release.
 - Dashboard widget listing the kegs and airlocks with their alerts.
 - "Test the connection" action; English, French, German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-plaato/commits/main
+[Unreleased]: https://github.com/guim31/gladys-plaato/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-plaato/releases/tag/v1.0.0
