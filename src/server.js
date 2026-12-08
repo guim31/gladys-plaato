@@ -3,7 +3,7 @@
 // the local replacement of the Plaato cloud shut down in November 2025. The
 // kegs and airlocks connect to it over the Blynk TCP protocol; it serves their
 // last values as JSON:
-//   GET /api/alive           200, the server version (plain text)
+//   GET /api/alive           { status: "ok", version } (plain text on older servers)
 //   GET /api/kegs            [{ id, amount_left, percent_of_beer_left, ... }]
 //   GET /api/kegs/connected  [id, ...] the kegs connected right now (newer servers)
 //   GET /api/airlocks        [{ id, label, temperature, bubbles_per_min, ... }]
@@ -41,8 +41,16 @@ export class PlaatoClient {
     const url = new URL(baseUrl.href);
     this.headers = { accept: 'application/json', 'user-agent': 'gladys-plaato' };
     if (url.username || url.password) {
-      const user = decodeURIComponent(url.username);
-      const password = decodeURIComponent(url.password);
+      // A lone "%" in a password is not an escape: keep it as typed.
+      const decode = (value) => {
+        try {
+          return decodeURIComponent(value);
+        } catch {
+          return value;
+        }
+      };
+      const user = decode(url.username);
+      const password = decode(url.password);
       this.headers.authorization = `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`;
       url.username = '';
       url.password = '';
@@ -95,10 +103,19 @@ export class PlaatoClient {
     }
   }
 
-  /** The server version, e.g. "0.1.97". */
+  /** The server version, e.g. "0.1.97": `{ status, version }`, plain text on older servers. */
   async alive() {
-    const text = await this.get('/api/alive', { json: false });
-    return String(text).trim().slice(0, 40);
+    const text = String(await this.get('/api/alive', { json: false })).trim();
+    let version = text;
+    try {
+      const body = JSON.parse(text);
+      if (body && typeof body === 'object') {
+        version = typeof body.version === 'string' ? body.version : '';
+      }
+    } catch {
+      // An older server: the version as plain text.
+    }
+    return version.trim().slice(0, 40);
   }
 
   async kegs() {

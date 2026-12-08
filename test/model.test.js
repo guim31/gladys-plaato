@@ -35,7 +35,14 @@ test('a keg in weight mode: the kilograms of beer are taken for liters', () => {
   assert.equal(keg.percentLeft, 37);
   assert.equal(keg.beerStyle, null);
   assert.equal(beerText(keg), null);
-  // Pounds are converted to kilograms first.
+  // Pounds are converted to kilograms first, the last pour too.
+  assert.equal(
+    parseKeg(
+      { id: 'a', unit: '2', beer_left_unit: 'lbs', last_pour: '0.6', last_pour_string: '0.6lbs' },
+      celsius,
+    ).lastPour,
+    0.27,
+  );
   assert.equal(
     parseKeg({ ...KEGS[1], beer_left_unit: 'lbs', amount_left: '10' }, celsius).beerLeft,
     4.54,
@@ -45,7 +52,7 @@ test('a keg in weight mode: the kilograms of beer are taken for liters', () => {
 test('a keg in US units: gallons, ounces and °F converted', () => {
   const keg = parseKeg(KEGS[2], celsius);
   assert.equal(keg.beerLeft, 12.3);
-  assert.equal(keg.lastPour, 0.35);
+  assert.equal(keg.lastPour, 0.36, 'the last pour is in the unit of the beer left');
   assert.equal(keg.temperature, 3.5);
   assert.equal(keg.leak, 1);
   assert.equal(parseKeg(KEGS[2], fahrenheit).temperature, 38.3);

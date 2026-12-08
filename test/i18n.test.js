@@ -121,8 +121,10 @@ test('every text of the manifest is in English, French, German and Spanish', () 
 test('the name is the brand, the same in every language', () => {
   assert.equal(typeof manifest.name, 'string');
   assert.ok(manifest.name.length >= 3 && manifest.name.length <= 30);
+  // The widget carries the brand alone: "Plaato" of "Plaato (Open Plaato Keg)".
+  const brand = manifest.name.split(' (')[0];
   for (const widget of manifest.widgets) {
-    assert.deepEqual(new Set(Object.values(widget.label)), new Set([manifest.name]));
+    assert.deepEqual(new Set(Object.values(widget.label)), new Set([brand]));
   }
 });
 

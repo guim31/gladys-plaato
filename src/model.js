@@ -66,22 +66,21 @@ function amountFactor(unit, usSystem) {
   return null;
 }
 
-/** Liters per unit of the last pour, from the suffix of `last_pour_string` ("0.18L"). */
-function pourFactor(label, usSystem) {
+/**
+ * Liters per unit of the last pour. The server keeps `last_pour` in the unit of
+ * `beer_left_unit` (it bounds it per that unit, keg_data_processor.ex); the
+ * suffix of `last_pour_string` ("0.18L") is only the fallback.
+ */
+function pourFactor(beerLeftUnit, label, usSystem) {
+  if (text(beerLeftUnit)) {
+    const amount = amountFactor(beerLeftUnit, usSystem);
+    if (amount) {
+      return amount.factor;
+    }
+  }
   const suffix = (text(label) ?? '').match(/([a-z]+)\s*$/i)?.[1]?.toLowerCase();
-  if (suffix === 'l') {
-    return 1;
-  }
-  if (suffix === 'ml') {
-    return 0.001;
-  }
-  if (suffix === 'oz') {
-    return US_FL_OZ_L;
-  }
-  if (suffix === 'gal') {
-    return US_GALLON_L;
-  }
-  return usSystem ? US_FL_OZ_L : 1;
+  const fromSuffix = { l: 1, ml: 0.001, oz: US_FL_OZ_L, gal: US_GALLON_L }[suffix];
+  return fromSuffix ?? (usSystem ? US_GALLON_L : 1);
 }
 
 /** A valid device id of the server, or null. */
@@ -124,7 +123,10 @@ export function parseKeg(raw, config) {
     amountApprox: amount?.approx ?? false,
     lastPour:
       pour !== null
-        ? round(clamp(pour * pourFactor(raw.last_pour_string, usSystem), 0, 100), 2)
+        ? round(
+            clamp(pour * pourFactor(raw.beer_left_unit, raw.last_pour_string, usSystem), 0, 100),
+            2,
+          )
         : null,
     temperature: round(
       convertTemperature(num(raw.keg_temperature), sourceUnit, config.temperatureUnit),

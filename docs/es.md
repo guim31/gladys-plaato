@@ -1,4 +1,4 @@
-# Plaato
+# Plaato (Open Plaato Keg)
 
 ## Descripción general
 
@@ -151,4 +151,7 @@ conexión o el servidor no responde.
   barril (use la interfaz web del servidor).
 - Con las versiones de Open Plaato Keg sin lista de barriles conectados, un
   barril sin conexión sigue mostrando sus últimos valores.
+- El servidor no indica cuándo un airlock deja de enviar: sus últimos valores
+  siguen mostrándose, y una fermentación que termina durante un reinicio de la
+  integración no dispara nada.
 - Sin relación con Plaato ni con el proyecto Open Plaato Keg.

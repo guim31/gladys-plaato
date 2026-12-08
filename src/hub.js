@@ -91,6 +91,7 @@ export class PlaatoHub {
     this.timer = null;
     this.stopped = false;
     this.running = null;
+    this.runningClient = null;
     this.kegWatchers = new Map();
     this.fermentationWatchers = new Map();
   }
@@ -191,7 +192,12 @@ export class PlaatoHub {
    */
   async cycle({ force = false, source = 'timer' } = {}) {
     if (this.running) {
-      return this.running;
+      if (this.runningClient === this.client) {
+        return this.running;
+      }
+      // A read of the previous address: wait for it, then read the new one.
+      await this.running.catch(() => {});
+      return this.cycle({ force, source });
     }
     if (!this.client) {
       return false;
@@ -202,8 +208,10 @@ export class PlaatoHub {
       logger.debug(`Server read ${this.now() - this.readAt} ms ago, skipped`);
       return this.status === 'ok';
     }
+    this.runningClient = this.client;
     this.running = this.read().finally(() => {
       this.running = null;
+      this.runningClient = null;
     });
     return this.running;
   }

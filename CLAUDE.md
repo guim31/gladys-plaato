@@ -273,12 +273,13 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
   vers lequel l'utilisateur redirige ses appareils. API HTTP sans authentification, port 8085.
 - Routes lues : `/api/kegs` (tableau, **toutes les valeurs en chaînes**), `/api/kegs/connected` (récente ;
   sur un vieux serveur la route `api/kegs/:id` répond 404 `not_found`, traité comme « ne sait pas »),
-  `/api/airlocks` (absente des vieux serveurs : `[]`), `/api/alive` (texte, la version).
+  `/api/airlocks` (absente des vieux serveurs : `[]`), `/api/alive` (JSON `{ status, version }`, texte sur les vieux serveurs).
 - Unités : la `beer_left_unit` du fût vaut `litre`, `gal`, `kg` ou `lbs` (le mode poids est courant : la
   capture du dépôt amont est en `kg`). Gladys n'a ni gallon ni kilo ni livre : tout est en litres, le
-  kilo de bière compté pour un litre. `last_pour` suit le suffixe de `last_pour_string` (`0.18L`, `oz`).
-  Température : `temperature_unit` du fût ; le barboteur n'envoie pas la sienne, d'où le réglage.
+  kilo de bière compté pour un litre. Température : `temperature_unit` du fût ; le barboteur n'envoie pas la sienne, d'où le réglage.
 - Pas de densité ni d'alcool pour le barboteur : c'était un calcul du cloud.
+- `last_pour` est dans l'unité de `beer_left_unit` (le serveur le borne par cette unité) ; le suffixe de
+  `last_pour_string` ne sert qu'en repli.
 - L'id d'un fût est son auth token (32 hex), repris tel quel dans l'`external_id` ; un barboteur
   générique (`POST /api/airlocks/:id/data`) peut avoir n'importe quel id : haché s'il contient autre chose
   que `[A-Za-z0-9_.-]`.

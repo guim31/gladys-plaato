@@ -1,4 +1,4 @@
-# Plaato for Gladys Assistant
+# Plaato (Open Plaato Keg) for Gladys Assistant
 
 A [Gladys Assistant](https://gladysassistant.com) integration for the **Plaato Keg** scales and the
 **Plaato Airlock** fermentation sensors, through a local
@@ -7,6 +7,8 @@ A [Gladys Assistant](https://gladysassistant.com) integration for the **Plaato K
 Plaato stopped making its homebrewing devices and shut its cloud down in November 2025: the Blynk API
 (`plaato.blynk.cc`) and the auth tokens of the Plaato app are gone. Open Plaato Keg is the free,
 community server the devices now connect to on your own network; this integration reads its HTTP API.
+
+For the former Plaato cloud (Blynk), see [prohand/gladys-plaato](https://github.com/prohand/gladys-plaato).
 
 > **Developed without the hardware: feedback welcome.** It was tested against the Open Plaato Keg API as
 > documented and coded (routes, JSON, units), not against a real keg or airlock.

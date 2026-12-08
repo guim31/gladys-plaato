@@ -23,6 +23,7 @@ export const SCENE_TEXT = {
     unknown: 'This device is not a keg of the Open Plaato Keg server.',
     unreachable: 'The Open Plaato Keg server does not answer.',
     offline: 'The keg is not connected to the Open Plaato Keg server.',
+    noReading: 'The keg has not sent what is left yet.',
   },
   fr: {
     left: (amount, beer, percent) => `Il reste ${amount} L ${de(beer)} (${percent} %).`,
@@ -31,6 +32,7 @@ export const SCENE_TEXT = {
     unknown: 'Cet appareil n’est pas un fût du serveur Open Plaato Keg.',
     unreachable: 'Le serveur Open Plaato Keg ne répond pas.',
     offline: 'Le fût n’est pas connecté au serveur Open Plaato Keg.',
+    noReading: 'Le fût n’a pas encore envoyé ce qui reste.',
   },
   de: {
     left: (amount, beer, percent) => `Noch ${amount} L ${beer} übrig (${percent} %).`,
@@ -39,6 +41,7 @@ export const SCENE_TEXT = {
     unknown: 'Dieses Gerät ist kein Fass des Open-Plaato-Keg-Servers.',
     unreachable: 'Der Open-Plaato-Keg-Server antwortet nicht.',
     offline: 'Das Fass ist nicht mit dem Open-Plaato-Keg-Server verbunden.',
+    noReading: 'Das Fass hat den Rest noch nicht gesendet.',
   },
   es: {
     left: (amount, beer, percent) => `Quedan ${amount} L de ${beer} (${percent} %).`,
@@ -47,6 +50,7 @@ export const SCENE_TEXT = {
     unknown: 'Este dispositivo no es un barril del servidor Open Plaato Keg.',
     unreachable: 'El servidor Open Plaato Keg no responde.',
     offline: 'El barril no está conectado al servidor Open Plaato Keg.',
+    noReading: 'El barril aún no ha enviado lo que queda.',
   },
 };
 
@@ -83,8 +87,11 @@ export async function kegReport(hub, { fields }) {
     throw new Error(text.unknown);
   }
   const keg = found.item;
-  if (!hub.isOnline(keg.id) || keg.percentLeft === null) {
+  if (!hub.isOnline(keg.id)) {
     throw new Error(text.offline);
+  }
+  if (keg.percentLeft === null) {
+    throw new Error(text.noReading);
   }
   const outputs = {
     percent_left: keg.percentLeft,

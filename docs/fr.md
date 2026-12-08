@@ -1,4 +1,4 @@
-# Plaato
+# Plaato (Open Plaato Keg)
 
 ## Présentation
 
@@ -148,4 +148,7 @@ dernier service, la température, la bière, et une phrase toute prête comme
   change pas les unités d'un fût (utilisez l'interface web du serveur).
 - Avec les versions d'Open Plaato Keg sans liste des fûts connectés, un fût
   hors ligne continue d'afficher ses dernières valeurs.
+- Le serveur n'indique pas quand un barboteur cesse d'envoyer : ses dernières
+  valeurs restent affichées, et une fermentation qui se termine pendant un
+  redémarrage de l'intégration ne déclenche rien.
 - Sans lien avec Plaato ni avec le projet Open Plaato Keg.

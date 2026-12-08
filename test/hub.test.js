@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { normalizeConfig } from '../src/config.js';
 import { STATE_HEARTBEAT_MS } from '../src/hub.js';
 import { KEGS } from './helpers/fakeServer.js';
 import { captureLogs, createWorld, createdDevices, settle } from './helpers/world.js';
@@ -201,5 +202,29 @@ test('a new configuration: new names and units, a new address reconnects', async
   assert.equal(gladys.fake.lastState(`${KEG}:temperature`), 73.2);
   await gladys.fake.configUpdated({ server_url: '' });
   assert.match(gladys.fake.connectionStatus.message.en, /Enter the address/);
+  hub.stop();
+});
+
+test('a new address during a read of the old one is read at once', async () => {
+  const { hub, server } = await createWorld({ created: true });
+  const kegReads = () =>
+    server.requests.filter((r) => r.url === 'http://192.0.2.10:8085/api/kegs').length;
+  const before = kegReads();
+  let release;
+  const fakeFetch = server.fetch;
+  hub.fetch = (url, init) =>
+    String(url).startsWith('http://192.0.2.99')
+      ? new Promise((resolve) => {
+          release = () => resolve(new Response('[]', { status: 500 }));
+        })
+      : fakeFetch(url, init);
+  const first = hub.reconfigure(normalizeConfig({ server_url: 'http://192.0.2.99:8085' }));
+  await settle();
+  const second = hub.reconfigure(normalizeConfig({ server_url: 'http://192.0.2.10:8085' }));
+  await settle();
+  release();
+  await Promise.all([first, second]);
+  assert.equal(kegReads(), before + 1, 'the new address read without waiting for the timer');
+  assert.equal(hub.status, 'ok');
   hub.stop();
 });

@@ -70,7 +70,7 @@ export function createServer(options = {}) {
         return json(server.failure, { error: 'boom' });
       }
       if (pathname === '/api/alive') {
-        return new Response('0.1.97', { status: 200 });
+        return json(200, { status: 'ok', version: '0.1.97' });
       }
       if (pathname === '/api/kegs') {
         return json(200, server.kegs);

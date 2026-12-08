@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Plaato",
+  "name": "Plaato (Open Plaato Keg)",
   "description": {
     "en": "Plaato Keg and Airlock via the local Open Plaato Keg server: beer left, pours, bubbles.",
     "fr": "Plaato Keg et Airlock via le serveur local Open Plaato Keg : bière restante, service, bulles.",

@@ -224,7 +224,7 @@ test('field placeholders are multi-language objects', () => {
 });
 
 test('the identity of the integration in the store', () => {
-  assert.equal(manifest.name, 'Plaato');
+  assert.equal(manifest.name, 'Plaato (Open Plaato Keg)');
   assert.equal(manifest.type, 'device');
   assert.deepEqual(manifest.categories, ['leisure']);
   // A server on the local network: no cloud since November 2025.

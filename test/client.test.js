@@ -62,3 +62,20 @@ test('the failures are told apart: network, timeout, HTTP, not JSON', async () =
   server.kegs = { not: 'a list' };
   assert.equal(await kind(), 'format');
 });
+
+test('the version: JSON on recent servers, plain text on older ones', async () => {
+  const server = createServer();
+  assert.equal(await client(server).alive(), '0.1.97');
+  server.fetch = async () => new Response('0.1.50\n', { status: 200 });
+  assert.equal(await client(server).alive(), '0.1.50');
+});
+
+test('a lone "%" in the password is kept as typed', async () => {
+  const server = createServer();
+  const api = client(server, 'http://u:pa%ss@192.0.2.10:8085');
+  await api.kegs();
+  assert.equal(
+    server.requests[0].headers.authorization,
+    `Basic ${Buffer.from('u:pa%ss').toString('base64')}`,
+  );
+});

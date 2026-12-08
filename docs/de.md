@@ -1,4 +1,4 @@
-# Plaato
+# Plaato (Open Plaato Keg)
 
 ## Überblick
 
@@ -149,4 +149,7 @@ offline ist oder der Server nicht antwortet.
   Einheiten eines Fasses erledigst du in der Weboberfläche des Servers.
 - Mit Open-Plaato-Keg-Versionen ohne Liste der verbundenen Fässer zeigt ein
   Fass offline weiter seine letzten Werte.
+- Der Server meldet nicht, wenn ein Gärröhrchen nichts mehr sendet: Seine
+  letzten Werte bleiben sichtbar, und eine Gärung, die während eines Neustarts
+  der Integration endet, löst nichts aus.
 - Nicht mit Plaato oder dem Projekt Open Plaato Keg verbunden.

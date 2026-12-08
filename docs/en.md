@@ -1,4 +1,4 @@
-# Plaato
+# Plaato (Open Plaato Keg)
 
 ## Overview
 
@@ -139,4 +139,7 @@ offline or the server does not answer.
   units of a keg (use the web interface of the server).
 - With Open Plaato Keg versions without the list of connected kegs, a keg
   that went offline keeps showing its last values.
+- The server does not tell when an airlock stopped sending: its last values
+  stay shown, and a fermentation that ends while the integration restarts
+  fires no trigger.
 - Not affiliated with Plaato nor with the Open Plaato Keg project.
