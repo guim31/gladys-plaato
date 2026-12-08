@@ -1,45 +1,81 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Integration configuration: defaults (they mirror the `default` values of the
+// manifest `config_schema`, see test/manifest.test.js) and normalization, so
+// the rest of the code never deals with strings, blanks or `undefined`.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+export const LANGUAGES = ['en', 'fr', 'de', 'es'];
+
+// Refresh intervals, in seconds (a select: Gladys renders number fields
+// without `step`). The server is on the local network: 30 seconds is cheap.
+export const REFRESH_INTERVALS = ['30', '60', '120', '300'];
+
+export const TEMPERATURE_UNITS = ['celsius', 'fahrenheit'];
+
+// "Keg almost empty" level of the device feature, in percent.
+export const LOW_LEVELS = ['5', '10', '15', '20', '25', '30'];
+
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  server_url: '',
+  refresh_interval: '60',
+  temperature_unit: 'celsius',
+  airlock_temperature_unit: 'celsius',
+  low_level: '15',
+  language: 'fr',
 };
 
 /**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
+ * The address of the Open Plaato Keg server: `http(s)://host[:port]`, with or
+ * without a trailing slash. A bare `host:port` gets `http://`. Returns null
+ * when it cannot be an HTTP address.
+ * @param {unknown} value
+ * @returns {URL | null}
+ */
+export function parseServerUrl(value) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    return null;
+  }
+  let text = value.trim();
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+    text = `http://${text}`;
+  }
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.hostname === '') {
+    return null;
+  }
+  // The API paths are added to the base: keep a reverse-proxy prefix, drop
+  // the query and the fragment.
+  url.pathname = url.pathname.replace(/\/+$/, '');
+  url.search = '';
+  url.hash = '';
+  return url;
+}
+
+const pick = (list, value, fallback) => (list.includes(String(value)) ? String(value) : fallback);
+
+/**
+ * @param {Record<string, unknown>} raw the configuration returned by the SDK
  */
 export function normalizeConfig(raw = {}) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const interval = pick(
+    REFRESH_INTERVALS,
+    source.refresh_interval,
+    DEFAULT_CONFIG.refresh_interval,
+  );
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    serverUrl: parseServerUrl(source.server_url),
+    // What the user typed, to tell "nothing yet" from "not an address".
+    serverUrlSet: typeof source.server_url === 'string' && source.server_url.trim() !== '',
+    refreshIntervalMs: Number(interval) * 1000,
+    temperatureUnit: pick(TEMPERATURE_UNITS, source.temperature_unit, 'celsius'),
+    airlockTemperatureUnit: pick(TEMPERATURE_UNITS, source.airlock_temperature_unit, 'celsius'),
+    lowLevel: Number(pick(LOW_LEVELS, source.low_level, DEFAULT_CONFIG.low_level)),
+    language: pick(LANGUAGES, source.language, DEFAULT_CONFIG.language),
   };
 }

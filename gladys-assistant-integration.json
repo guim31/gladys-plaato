@@ -1,177 +1,727 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Plaato (Open Plaato Keg)",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Plaato Keg and Airlock via the local Open Plaato Keg server: beer left, pours, bubbles.",
+    "fr": "Plaato Keg et Airlock via le serveur local Open Plaato Keg : bière restante, service, bulles.",
+    "de": "Plaato Keg und Airlock über den lokalen Open-Plaato-Keg-Server: Restbier, Zapfen, Blasen.",
+    "es": "Plaato Keg y Airlock vía el servidor local Open Plaato Keg: cerveza restante, servicio, burbujas."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-plaato:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-plaato/main/cover.png",
+  "categories": ["leisure"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Open Plaato Keg server",
+        "fr": "Votre serveur Open Plaato Keg",
+        "de": "Dein Open-Plaato-Keg-Server",
+        "es": "Su servidor Open Plaato Keg"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The Plaato cloud closed in November 2025. Point your kegs and airlocks to an Open Plaato Keg server on your network, then enter its address here.",
+        "fr": "Le cloud Plaato a fermé en novembre 2025. Faites pointer vos fûts et barboteurs vers un serveur Open Plaato Keg de votre réseau, puis saisissez son adresse ici.",
+        "de": "Die Plaato-Cloud wurde im November 2025 abgeschaltet. Richte deine Fässer und Gärröhrchen auf einen Open-Plaato-Keg-Server in deinem Netzwerk aus und gib hier seine Adresse ein.",
+        "es": "La nube de Plaato cerró en noviembre de 2025. Apunte sus barriles y airlocks a un servidor Open Plaato Keg de su red y luego introduzca aquí su dirección."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/DarkJaeger/open-plaato-keg",
+          "label": {
+            "en": "Open Plaato Keg (installation)",
+            "fr": "Open Plaato Keg (installation)",
+            "de": "Open Plaato Keg (Installation)",
+            "es": "Open Plaato Keg (instalación)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "server_url",
+      "type": "string",
+      "label": {
+        "en": "Server address",
+        "fr": "Adresse du serveur",
+        "de": "Serveradresse",
+        "es": "Dirección del servidor"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Address of the web interface of the server, port 8085 by default.",
+        "fr": "Adresse de l'interface web du serveur, port 8085 par défaut.",
+        "de": "Adresse der Weboberfläche des Servers, standardmäßig Port 8085.",
+        "es": "Dirección de la interfaz web del servidor, puerto 8085 por defecto."
+      },
+      "placeholder": {
+        "en": "e.g. http://192.168.1.20:8085",
+        "fr": "ex. http://192.168.1.20:8085",
+        "de": "z. B. http://192.168.1.20:8085",
+        "es": "p. ej. http://192.168.1.20:8085"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "refresh_interval",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
       "required": false,
-      "default": "celsius",
+      "default": "60",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "temperature_unit",
+      "type": "select",
+      "label": {
+        "en": "Temperature unit in Gladys",
+        "fr": "Unité de température dans Gladys",
+        "de": "Temperatureinheit in Gladys",
+        "es": "Unidad de temperatura en Gladys"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "The temperatures are converted to this unit.",
+        "fr": "Les températures sont converties dans cette unité.",
+        "de": "Die Temperaturen werden in diese Einheit umgerechnet.",
+        "es": "Las temperaturas se convierten a esta unidad."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "celsius",
+      "options": [
+        {
+          "value": "celsius",
+          "label": {
+            "en": "Celsius (°C)",
+            "fr": "Celsius (°C)",
+            "de": "Celsius (°C)",
+            "es": "Celsius (°C)"
+          }
+        },
+        {
+          "value": "fahrenheit",
+          "label": {
+            "en": "Fahrenheit (°F)",
+            "fr": "Fahrenheit (°F)",
+            "de": "Fahrenheit (°F)",
+            "es": "Fahrenheit (°F)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "airlock_temperature_unit",
+      "type": "select",
+      "label": {
+        "en": "Unit sent by the airlocks",
+        "fr": "Unité envoyée par les barboteurs",
+        "de": "Von den Gärröhrchen gesendete Einheit",
+        "es": "Unidad enviada por los airlocks"
+      },
+      "description": {
+        "en": "The airlock does not say its unit: the one set in the Plaato app before the cloud closed.",
+        "fr": "Le barboteur n'indique pas son unité : celle réglée dans l'appli Plaato avant la fermeture du cloud.",
+        "de": "Das Gärröhrchen nennt seine Einheit nicht: die in der Plaato-App vor der Abschaltung eingestellte.",
+        "es": "El airlock no indica su unidad: la configurada en la app Plaato antes del cierre de la nube."
+      },
+      "required": false,
+      "default": "celsius",
+      "options": [
+        {
+          "value": "celsius",
+          "label": {
+            "en": "Celsius (°C)",
+            "fr": "Celsius (°C)",
+            "de": "Celsius (°C)",
+            "es": "Celsius (°C)"
+          }
+        },
+        {
+          "value": "fahrenheit",
+          "label": {
+            "en": "Fahrenheit (°F)",
+            "fr": "Fahrenheit (°F)",
+            "de": "Fahrenheit (°F)",
+            "es": "Fahrenheit (°F)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "low_level",
+      "type": "select",
+      "label": {
+        "en": "Keg almost empty below",
+        "fr": "Fût presque vide en dessous de",
+        "de": "Fass fast leer unter",
+        "es": "Barril casi vacío por debajo de"
+      },
+      "description": {
+        "en": "Level of the \"Keg almost empty\" feature of each keg.",
+        "fr": "Seuil de la fonctionnalité « Fût presque vide » de chaque fût.",
+        "de": "Schwelle der Funktion „Fass fast leer“ jedes Fasses.",
+        "es": "Umbral de la función «Barril casi vacío» de cada barril."
+      },
+      "required": false,
+      "default": "15",
+      "options": [
+        {
+          "value": "5",
+          "label": {
+            "en": "5 %",
+            "fr": "5 %",
+            "de": "5 %",
+            "es": "5 %"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 %",
+            "fr": "10 %",
+            "de": "10 %",
+            "es": "10 %"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 %",
+            "fr": "15 %",
+            "de": "15 %",
+            "es": "15 %"
+          }
+        },
+        {
+          "value": "20",
+          "label": {
+            "en": "20 %",
+            "fr": "20 %",
+            "de": "20 %",
+            "es": "20 %"
+          }
+        },
+        {
+          "value": "25",
+          "label": {
+            "en": "25 %",
+            "fr": "25 %",
+            "de": "25 %",
+            "es": "25 %"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 %",
+            "fr": "30 %",
+            "de": "30 %",
+            "es": "30 %"
+          }
+        }
+      ]
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names and messages",
+        "fr": "Langue des noms et des messages",
+        "de": "Sprache der Namen und Meldungen",
+        "es": "Idioma de los nombres y mensajes"
+      },
+      "description": {
+        "en": "Names of the new devices and sentence of the scene action.",
+        "fr": "Noms des nouveaux appareils et phrase de l'action de scène.",
+        "de": "Namen der neuen Geräte und Satz der Szenenaktion.",
+        "es": "Nombres de los nuevos dispositivos y frase de la acción de escena."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Reads the server now and counts its kegs and airlocks.",
+        "fr": "Lit le serveur maintenant et compte ses fûts et barboteurs.",
+        "de": "Liest jetzt den Server und zählt seine Fässer und Gärröhrchen.",
+        "es": "Lee ahora el servidor y cuenta sus barriles y airlocks."
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "keg_almost_empty",
+      "label": {
+        "en": "Plaato: keg almost empty",
+        "fr": "Plaato : fût presque vide",
+        "de": "Plaato: Fass fast leer",
+        "es": "Plaato: barril casi vacío"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Once when the beer left falls to the level; armed again when the keg is refilled.",
+        "fr": "Une fois quand la bière restante descend au seuil ; réarmé quand le fût est rempli.",
+        "de": "Einmal, wenn das Restbier die Schwelle erreicht; nach dem Befüllen wieder aktiv.",
+        "es": "Una vez cuando la cerveza restante baja al umbral; se rearma al rellenar el barril."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Keg",
+            "fr": "Fût",
+            "de": "Fass",
+            "es": "Barril"
+          },
+          "required": true
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "threshold",
+          "type": "select",
+          "label": {
+            "en": "Level",
+            "fr": "Seuil",
+            "de": "Schwelle",
+            "es": "Umbral"
+          },
+          "required": true,
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "5",
+              "label": {
+                "en": "5 %",
+                "fr": "5 %",
+                "de": "5 %",
+                "es": "5 %"
+              }
+            },
+            {
+              "value": "10",
+              "label": {
+                "en": "10 %",
+                "fr": "10 %",
+                "de": "10 %",
+                "es": "10 %"
+              }
+            },
+            {
+              "value": "15",
+              "label": {
+                "en": "15 %",
+                "fr": "15 %",
+                "de": "15 %",
+                "es": "15 %"
+              }
+            },
+            {
+              "value": "20",
+              "label": {
+                "en": "20 %",
+                "fr": "20 %",
+                "de": "20 %",
+                "es": "20 %"
+              }
+            },
+            {
+              "value": "25",
+              "label": {
+                "en": "25 %",
+                "fr": "25 %",
+                "de": "25 %",
+                "es": "25 %"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 %",
+                "fr": "30 %",
+                "de": "30 %",
+                "es": "30 %"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "percent_left",
+          "type": "number",
+          "label": {
+            "en": "Beer left (%)",
+            "fr": "Bière restante (%)",
+            "de": "Restbier (%)",
+            "es": "Cerveza restante (%)"
+          }
+        },
+        {
+          "key": "beer_left_l",
+          "type": "number",
+          "label": {
+            "en": "Beer left (L)",
+            "fr": "Bière restante (L)",
+            "de": "Restbier (L)",
+            "es": "Cerveza restante (L)"
+          }
+        },
+        {
+          "key": "beer",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Beer",
+            "fr": "Bière",
+            "de": "Bier",
+            "es": "Cerveza"
+          }
+        }
+      ]
+    },
+    {
+      "key": "fermentation_finished",
+      "label": {
+        "en": "Plaato: fermentation finished",
+        "fr": "Plaato : fermentation terminée",
+        "de": "Plaato: Gärung beendet",
+        "es": "Plaato: fermentación terminada"
+      },
+      "description": {
+        "en": "The airlock bubbled at twice the level, then stayed below it for two hours. Once per fermentation.",
+        "fr": "Le barboteur a bullé au double du seuil, puis est resté en dessous deux heures. Une fois par fermentation.",
+        "de": "Das Gärröhrchen blubberte mit doppelter Schwelle und blieb dann zwei Stunden darunter. Einmal pro Gärung.",
+        "es": "El airlock burbujeó al doble del umbral y luego se quedó por debajo dos horas. Una vez por fermentación."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Airlock",
+            "fr": "Barboteur",
+            "de": "Gärröhrchen",
+            "es": "Airlock"
+          },
+          "required": true
+        },
+        {
+          "key": "threshold",
+          "type": "select",
+          "label": {
+            "en": "Activity below",
+            "fr": "Activité en dessous de",
+            "de": "Aktivität unter",
+            "es": "Actividad por debajo de"
+          },
+          "required": true,
+          "options": [
+            {
+              "value": "1",
+              "label": {
+                "en": "1 bubbles/min",
+                "fr": "1 bulles/min",
+                "de": "1 Blasen/min",
+                "es": "1 burbujas/min"
+              }
+            },
+            {
+              "value": "2",
+              "label": {
+                "en": "2 bubbles/min",
+                "fr": "2 bulles/min",
+                "de": "2 Blasen/min",
+                "es": "2 burbujas/min"
+              }
+            },
+            {
+              "value": "3",
+              "label": {
+                "en": "3 bubbles/min",
+                "fr": "3 bulles/min",
+                "de": "3 Blasen/min",
+                "es": "3 burbujas/min"
+              }
+            },
+            {
+              "value": "5",
+              "label": {
+                "en": "5 bubbles/min",
+                "fr": "5 bulles/min",
+                "de": "5 Blasen/min",
+                "es": "5 burbujas/min"
+              }
+            },
+            {
+              "value": "10",
+              "label": {
+                "en": "10 bubbles/min",
+                "fr": "10 bulles/min",
+                "de": "10 Blasen/min",
+                "es": "10 burbujas/min"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "bubbles_per_minute",
+          "type": "number",
+          "label": {
+            "en": "Bubbles per minute",
+            "fr": "Bulles par minute",
+            "de": "Blasen pro Minute",
+            "es": "Burbujas por minuto"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature",
+            "fr": "Température",
+            "de": "Temperatur",
+            "es": "Temperatura"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "keg_report",
+      "label": {
+        "en": "Plaato: read a keg",
+        "fr": "Plaato : lire un fût",
+        "de": "Plaato: Fass auslesen",
+        "es": "Plaato: leer un barril"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Reads what is left in a keg, for a condition or a message in the next steps.",
+        "fr": "Lit ce qui reste dans un fût, pour une condition ou un message dans la suite.",
+        "de": "Liest, was im Fass übrig ist, für eine Bedingung oder Nachricht danach.",
+        "es": "Lee lo que queda en un barril, para una condición o un mensaje después."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Keg",
+            "fr": "Fût",
+            "de": "Fass",
+            "es": "Barril"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "percent_left",
+          "type": "number",
+          "label": {
+            "en": "Beer left (%)",
+            "fr": "Bière restante (%)",
+            "de": "Restbier (%)",
+            "es": "Cerveza restante (%)"
+          }
+        },
+        {
+          "key": "beer_left_l",
+          "type": "number",
+          "label": {
+            "en": "Beer left (L)",
+            "fr": "Bière restante (L)",
+            "de": "Restbier (L)",
+            "es": "Cerveza restante (L)"
+          }
+        },
+        {
+          "key": "last_pour_l",
+          "type": "number",
+          "label": {
+            "en": "Last pour (L)",
+            "fr": "Dernier service (L)",
+            "de": "Letzter Zapfvorgang (L)",
+            "es": "Último servicio (L)"
+          }
+        },
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature",
+            "fr": "Température",
+            "de": "Temperatur",
+            "es": "Temperatura"
+          }
+        },
+        {
+          "key": "beer",
+          "type": "string",
+          "label": {
+            "en": "Beer",
+            "fr": "Bière",
+            "de": "Bier",
+            "es": "Cerveza"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary sentence",
+            "fr": "Phrase de résumé",
+            "de": "Zusammenfassung",
+            "es": "Frase de resumen"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "plaato_overview",
+      "label": {
+        "en": "Plaato",
+        "fr": "Plaato",
+        "de": "Plaato",
+        "es": "Plaato"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Your kegs and airlocks: beer, amount left, temperature, bubbles, alerts.",
+        "fr": "Vos fûts et barboteurs : bière, reste, température, bulles, alertes.",
+        "de": "Deine Fässer und Gärröhrchen: Bier, Rest, Temperatur, Blasen, Warnungen.",
+        "es": "Sus barriles y airlocks: cerveza, resto, temperatura, burbujas, alertas."
+      },
+      "icon": "droplet",
+      "settings": [
+        {
+          "key": "hide",
+          "type": "multi_select",
+          "label": {
+            "en": "Hide",
+            "fr": "Masquer",
+            "de": "Ausblenden",
+            "es": "Ocultar"
+          },
+          "required": false,
+          "options": [
+            {
+              "value": "kegs",
+              "label": {
+                "en": "Kegs",
+                "fr": "Fûts",
+                "de": "Fässer",
+                "es": "Barriles"
+              }
+            },
+            {
+              "value": "airlocks",
+              "label": {
+                "en": "Airlocks",
+                "fr": "Barboteurs",
+                "de": "Gärröhrchen",
+                "es": "Airlocks"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

@@ -32,15 +32,19 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        registers every handler on the SDK (tests drive the same wiring)
+src/hub.js                        PlaatoHub: timer, discovery, states, triggers, connection status
+src/server.js                     HTTP client of the Open Plaato Keg server (errors network/http/format)
+src/model.js                      parsing of kegs and airlocks, unit conversions
+src/devices.js                    Gladys devices (keg, airlock), feature names in four languages
+src/triggers.js                   keg almost empty, fermentation finished
+src/scenes.js                     scene action keg_report
+src/widgets.js                    dashboard widget plaato_overview
+src/issues.js                     deduplicated problem logging
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/                             node --test, against the SDK's fake Gladys and a fake server
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +263,30 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Plaato : ce qu'il faut savoir
+
+- **Le cloud Plaato est fermé depuis novembre 2025** (`plaato.blynk.cc` ne résout plus, issue
+  home-assistant/core#155125) : l'API Blynk que décrivait le brief (jeton envoyé par mail, broches
+  `v48`, `v51`…) n'existe plus. L'intégration lit à la place un serveur **Open Plaato Keg**
+  (github.com/DarkJaeger/open-plaato-keg, fork actif de sklopivo/open-plaato-keg archivé en avril 2026),
+  vers lequel l'utilisateur redirige ses appareils. API HTTP sans authentification, port 8085.
+- Routes lues : `/api/kegs` (tableau, **toutes les valeurs en chaînes**), `/api/kegs/connected` (récente ;
+  sur un vieux serveur la route `api/kegs/:id` répond 404 `not_found`, traité comme « ne sait pas »),
+  `/api/airlocks` (absente des vieux serveurs : `[]`), `/api/alive` (JSON `{ status, version }`, texte sur les vieux serveurs).
+- Unités : la `beer_left_unit` du fût vaut `litre`, `gal`, `kg` ou `lbs` (le mode poids est courant : la
+  capture du dépôt amont est en `kg`). Gladys n'a ni gallon ni kilo ni livre : tout est en litres, le
+  kilo de bière compté pour un litre. Température : `temperature_unit` du fût ; le barboteur n'envoie pas la sienne, d'où le réglage.
+- Pas de densité ni d'alcool pour le barboteur : c'était un calcul du cloud.
+- `last_pour` est dans l'unité de `beer_left_unit` (le serveur le borne par cette unité) ; le suffixe de
+  `last_pour_string` ne sert qu'en repli.
+- L'id d'un fût est son auth token (32 hex), repris tel quel dans l'`external_id` ; un barboteur
+  générique (`POST /api/airlocks/:id/data`) peut avoir n'importe quel id : haché s'il contient autre chose
+  que `[A-Za-z0-9_.-]`.
+- Le serveur garde les dernières valeurs d'un fût déconnecté : un fût absent de `/connected` ne publie
+  rien (sinon le heartbeat les ferait paraître fraîches).
+- Bubbles per minute : `unknown/unknown` (le cœur n'a pas de débit) ; `unknown/decimal` n'est pas dans la
+  table du front.
+- `level-sensor/liquid-level-percent` et `liquid-state` : `gladys_version >=5.2.0`.
+- Une action de scène lève une `Error` à message texte (langue de la config) ; seule l'action
+  `test_connection` lève l'objet multilingue (`ActionFailure`).

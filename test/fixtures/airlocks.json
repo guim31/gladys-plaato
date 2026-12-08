@@ -1,0 +1,17 @@
+[
+  {
+    "id": "00000000000000000000000000000002",
+    "label": "Primary",
+    "temperature": "20.5",
+    "bubbles_per_min": "23.4",
+    "error": "0",
+    "last_bubble_count": "15230",
+    "last_bubble_count_time": "1765104000",
+    "total_bubble_count": "48211"
+  },
+  {
+    "id": "my airlock/2",
+    "temperature": "19.8",
+    "bubbles_per_min": "0.4"
+  }
+]

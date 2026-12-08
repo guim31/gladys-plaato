@@ -30,6 +30,17 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- **Secrets**: none of its own. The server address may carry a user name and a password for a reverse
+  proxy (`https://user:password@host`): Gladys stores it in the configuration of the integration, the
+  integration sends them only in an `Authorization` header to that server, and never writes them to the
+  logs, to an error message or to disk.
+- **`/data`**: nothing. The integration keeps no state on disk.
+- **Network**: outgoing HTTP(S) to the Open Plaato Keg server configured by the user, on the local
+  network, read-only (`GET /api/alive`, `/api/kegs`, `/api/kegs/connected`, `/api/airlocks`). No listening
+  port, no cloud.
+
 Out of scope: Gladys Assistant itself (see its
-[security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+[security policy](https://github.com/GladysAssistant/Gladys/security/policy)), the Open Plaato Keg server
+(which has no authentication of its own) and the Plaato devices.
